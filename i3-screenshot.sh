@@ -14,7 +14,9 @@ MODE="${1:-full}"
 
 take_screenshot() {
     # Flameshot (高機能、アノテーション可能)
-    if command -v flameshot &>/dev/null; then
+    # ※ flameshot にはアクティブウィンドウ撮影モードが無いため、
+    #   window モードでは下の scrot / maim 等を優先し、ここでは扱わない
+    if [ "$MODE" != "window" ] && command -v flameshot &>/dev/null; then
         if [ "$MODE" = "select" ]; then
             flameshot gui -p "$SAVE_DIR"
         else
@@ -66,6 +68,13 @@ take_screenshot() {
         else
             import -window root "$FILENAME"
         fi
+        return $?
+    fi
+
+    # Flameshot しか無い場合の window モードの最終手段
+    # (範囲選択UIが開くので、対象ウィンドウをクリックして撮影する)
+    if [ "$MODE" = "window" ] && command -v flameshot &>/dev/null; then
+        flameshot gui -p "$SAVE_DIR"
         return $?
     fi
 

@@ -2,6 +2,7 @@
 
 # ==========================================
 # i3wm Ultimate Cheat Sheet (Terminal Version)
+# ※ 内容は config の bindsym と一致させること (i3-cheatsheet.html も同様)
 # ==========================================
 
 # GUIショートカットなど非対話端末から呼ばれた場合の判定
@@ -38,6 +39,9 @@ render_cheatsheet() {
     echo -e "${CYAN}${BOLD}🚀 基本操作 (Basics)${RESET}"
     printf "  ${YELLOW}%-28s${RESET} : ${WHITE}%s${RESET}\n" "Super + Enter" "ターミナル起動"
     printf "  ${YELLOW}%-28s${RESET} : ${WHITE}%s${RESET}\n" "Super + d" "アプリランチャー (Rofi)"
+    printf "  ${YELLOW}%-28s${RESET} : ${WHITE}%s${RESET}\n" "PrintScreen" "画面全体のスクリーンショット"
+    printf "  ${YELLOW}%-28s${RESET} : ${WHITE}%s${RESET}\n" "Shift + PrintScreen" "選択範囲のスクリーンショット"
+    printf "  ${YELLOW}%-28s${RESET} : ${WHITE}%s${RESET}\n" "Super + PrintScreen" "ウィンドウのスクリーンショット"
     printf "  ${YELLOW}%-28s${RESET} : ${WHITE}%s${RESET}\n" "Super + Shift + q" "フォーカス中のウィンドウを閉じる"
     printf "  ${YELLOW}%-28s${RESET} : ${WHITE}%s${RESET}\n" "Super + Shift + c" "i3設定ファイルの再読み込み"
     printf "  ${YELLOW}%-28s${RESET} : ${WHITE}%s${RESET}\n" "Super + Shift + r" "i3wm の再起動 (Restart)"
