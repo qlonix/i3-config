@@ -107,6 +107,27 @@ $(for e in "${CUSTOM_AUTOSTART[@]}"; do echo "    \"$e\""; done)
 EOF
 }
 
+# プロセスの起動チェック (二重起動防止)
+# pgrep -f "$cmd" のような部分一致は、親プロセスやエディタ等のコマンドラインに
+# 文字列が含まれるだけで「起動中」と誤判定し、起動をスキップしてしまうため使わない
+# - プロセス名 (comm) は15文字で切り詰められるため、その長さで完全一致を見る
+#   (例: xfce4-power-manager は comm 上 xfce4-power-man になる)
+# - コマンドラインは先頭が実行ファイル名に一致する場合のみ「起動中」とみなす
+is_cmd_running() {
+    local bin="$1"
+    local base
+    base=$(basename -- "$bin")
+    if pgrep -x "${base:0:15}" >/dev/null 2>&1; then
+        return 0
+    fi
+    local escaped
+    escaped=$(printf '%s' "$bin" | sed 's/\./\\./g')
+    if pgrep -f "^${escaped}([[:space:]]|$)" >/dev/null 2>&1; then
+        return 0
+    fi
+    return 1
+}
+
 # ==========================================
 # apply モード: i3起動時・ログイン時に各アプリを安全に起動
 # ==========================================
@@ -119,7 +140,7 @@ apply_autostart() {
         local bin
         bin=$(echo "$cmd" | awk '{print $1}')
         if command -v "$bin" &>/dev/null; then
-            if ! pgrep -x "$bin" >/dev/null 2>&1 && ! pgrep -f "$cmd" >/dev/null 2>&1; then
+            if ! is_cmd_running "$bin"; then
                 eval "$cmd" >/dev/null 2>&1 &
             fi
         fi
@@ -131,7 +152,7 @@ apply_autostart() {
         local bin
         bin=$(echo "$cmd" | awk '{print $1}')
         if command -v "$bin" &>/dev/null || [ -x "$bin" ]; then
-            if ! pgrep -f "$cmd" >/dev/null 2>&1; then
+            if ! is_cmd_running "$bin"; then
                 eval "$cmd" >/dev/null 2>&1 &
             fi
         fi
@@ -286,7 +307,7 @@ menu_view_status() {
             local bin
             bin=$(echo "$c" | awk '{print $1}')
             local run_status="停止中"
-            if pgrep -x "$bin" >/dev/null 2>&1 || pgrep -f "$c" >/dev/null 2>&1; then
+            if is_cmd_running "$bin"; then
                 run_status="▶ 稼働中"
             fi
             msg="${msg}  • $c [$run_status]\n"
@@ -298,8 +319,10 @@ menu_view_status() {
         msg="${msg}  (なし)\n"
     else
         for c in "${CUSTOM_AUTOSTART[@]}"; do
+            local bin
+            bin=$(echo "$c" | awk '{print $1}')
             local run_status="停止中"
-            if pgrep -f "$c" >/dev/null 2>&1; then
+            if is_cmd_running "$bin"; then
                 run_status="▶ 稼働中"
             fi
             msg="${msg}  • $c [$run_status]\n"
@@ -416,6 +439,16 @@ show_cli_menu() {
         esac
     done
 }
+
+# 端末なしで起動された場合はターミナルを開いて再実行 (dialog UI には端末が必要)
+# ※ apply モードはここに到達しない (上の apply 判定で exit 済み)
+if [ ! -t 0 ] && [ -n "$DISPLAY" ]; then
+    if command -v i3-sensible-terminal &>/dev/null; then
+        exec i3-sensible-terminal -e "$0"
+    elif command -v x-terminal-emulator &>/dev/null; then
+        exec x-terminal-emulator -e "$0"
+    fi
+fi
 
 # dialog コマンドの有無で分岐
 if command -v dialog &>/dev/null; then
