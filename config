@@ -10,8 +10,10 @@ set $mod Mod4
 font pango:DejaVu Sans Mono, Noto Sans CJK JP 10
 
 # ターミナルとランチャーの定義
-include ~/.config/i3/terminal.conf
+# デフォルト値を先に定義し、terminal.conf (デフォルトアプリ設定で選択した
+# 標準ターミナル) があればそちらで上書きする (読み込み順が逆だと選択が無効になる)
 set $term i3-sensible-terminal
+include ~/.config/i3/terminal.conf
 # より使いやすい rofi を推奨 (インストールが必要)
 set $menu rofi -show drun -show-icons
 
