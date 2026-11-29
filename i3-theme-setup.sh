@@ -66,10 +66,15 @@ EOF
     fi
 }
 
+# 第1引数に "silent" を渡すと通知・標準出力を行わない
+# (i3起動時・再読み込み時の apply では毎回通知が飛ぶノイズになるため)
 apply_dark_theme() {
     echo "dark" > "$THEME_FILE"
     apply_system_theme "Adwaita-dark" 1 "prefer-dark" 1
 
+    if [ "$1" = "silent" ]; then
+        return 0
+    fi
     if command -v notify-send &>/dev/null && [ -n "$DISPLAY" ]; then
         notify-send -h "string:x-dunst-stack-tag:theme" -t 1500 "🌙 システムテーマ変更" "アプリ全体にダークモードを適用しました"
     else
@@ -81,6 +86,9 @@ apply_light_theme() {
     echo "light" > "$THEME_FILE"
     apply_system_theme "Adwaita" 0 "prefer-light" 2
 
+    if [ "$1" = "silent" ]; then
+        return 0
+    fi
     if command -v notify-send &>/dev/null && [ -n "$DISPLAY" ]; then
         notify-send -h "string:x-dunst-stack-tag:theme" -t 1500 "☀️ システムテーマ変更" "アプリ全体にライトモードを適用しました"
     else
@@ -102,9 +110,9 @@ case "$1" in
     apply)
         CURRENT=$(get_current_theme)
         if [ "$CURRENT" = "light" ]; then
-            apply_light_theme
+            apply_light_theme "silent"
         else
-            apply_dark_theme
+            apply_dark_theme "silent"
         fi
         exit 0
         ;;
