@@ -113,6 +113,8 @@ if [ ! -e "$I3_DIR/i3status-active.conf" ]; then
     ln -sf "$I3_DIR/i3status.conf" "$I3_DIR/i3status-active.conf"
 fi
 
+# ※単体配布 (curl | bash) のため共通化できない。リンク一覧と PRESERVE_FILES は
+#   install.sh 側と同一に保つこと
 LOCAL_BIN="$HOME/.local/bin"
 if [ -d "$LOCAL_BIN" ] || mkdir -p "$LOCAL_BIN" 2>/dev/null; then
     ln -sf "$I3_DIR/update.sh" "$LOCAL_BIN/i3-config-update" 2>/dev/null || true
