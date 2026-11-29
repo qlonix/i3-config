@@ -19,6 +19,29 @@ echo "🔄 Updating i3wm configuration..."
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)"
 
 # ==========================================
+# 0. 実行時状態ファイルの保護
+# 各設定ツールが保存する状態ファイルは配布物と分離し、
+# 同期 (pull / アーカイブ展開 / コピー) で上書きされないよう退避する
+# セルフアップデートで再実行された場合は退避済みのものを引き継ぐ
+# ==========================================
+PRESERVE_FILES=(
+    "autostart.conf" "terminal.conf" "keyboard.conf" "wallpaper.conf"
+    "power.conf" "display.conf" "current_theme" "lockscreen.png"
+    ".lock_meta" ".brightness_boost" ".brightness_val" "i3status-active.conf"
+)
+if [ -n "$I3_PRESERVE_DIR" ] && [ -d "$I3_PRESERVE_DIR" ]; then
+    : # 再実行時: 退避済みの状態ファイルを引き継ぐ (再退避しない)
+else
+    I3_PRESERVE_DIR=$(mktemp -d)
+    export I3_PRESERVE_DIR
+    for f in "${PRESERVE_FILES[@]}"; do
+        if [ -e "$I3_DIR/$f" ] || [ -L "$I3_DIR/$f" ]; then
+            cp -a "$I3_DIR/$f" "$I3_PRESERVE_DIR/$f"
+        fi
+    done
+fi
+
+# ==========================================
 # 1. セルフアップデート機構
 # 古い update.sh が実行された場合でも、まず自身をGitHubから最新化して再実行します
 # ==========================================
@@ -68,6 +91,16 @@ if [ ! -d "$SCRIPT_DIR/.git" ] && [ ! -d "$I3_DIR/.git" ]; then
 elif [ -d "$SCRIPT_DIR/.git" ] && [ "$SCRIPT_DIR" != "$I3_DIR" ]; then
     mkdir -p "$I3_DIR"
     cp -r "$SCRIPT_DIR"/* "$I3_DIR"/ 2>/dev/null || true
+fi
+
+# 退避した実行時状態ファイルを復元 (既存の設定を優先する)
+if [ -n "$I3_PRESERVE_DIR" ] && [ -d "$I3_PRESERVE_DIR" ]; then
+    for f in "${PRESERVE_FILES[@]}"; do
+        if [ -e "$I3_PRESERVE_DIR/$f" ] || [ -L "$I3_PRESERVE_DIR/$f" ]; then
+            cp -a "$I3_PRESERVE_DIR/$f" "$I3_DIR/$f"
+        fi
+    done
+    rm -rf "$I3_PRESERVE_DIR"
 fi
 
 # ==========================================

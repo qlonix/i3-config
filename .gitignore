@@ -1,0 +1,17 @@
+# ==========================================
+# 実行時に生成・更新される状態ファイル
+# これらは配布物ではないため、リポジトリには含めない
+# (install.sh / update.sh も既存ファイルを上書きしない)
+# ==========================================
+autostart.conf
+keyboard.conf
+wallpaper.conf
+power.conf
+display.conf
+current_theme
+lockscreen.png
+.lock_meta
+.brightness_boost
+.brightness_val
+i3status-active.conf
+config.backup.*

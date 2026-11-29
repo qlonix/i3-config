@@ -43,6 +43,23 @@ if [ -f "$I3_DIR/config" ]; then
 fi
 
 # ==========================================
+# 2.5. 実行時状態ファイルの保護
+# 各設定ツールが保存する状態ファイルは配布物と分離し、
+# アーカイブ展開で上書きされないよう退避 -> 復元する
+# ==========================================
+PRESERVE_FILES=(
+    "autostart.conf" "terminal.conf" "keyboard.conf" "wallpaper.conf"
+    "power.conf" "display.conf" "current_theme" "lockscreen.png"
+    ".lock_meta" ".brightness_boost" ".brightness_val" "i3status-active.conf"
+)
+PRESERVE_DIR=$(mktemp -d)
+for f in "${PRESERVE_FILES[@]}"; do
+    if [ -e "$I3_DIR/$f" ] || [ -L "$I3_DIR/$f" ]; then
+        cp -a "$I3_DIR/$f" "$PRESERVE_DIR/$f"
+    fi
+done
+
+# ==========================================
 # 3. GitHubから最新の設定ファイルをダウンロード (アーカイブ一括取得)
 # ==========================================
 ARCHIVE_URL="https://github.com/${GITHUB_USER}/${REPO_NAME}/archive/refs/heads/${BRANCH}.tar.gz"
@@ -52,6 +69,14 @@ TEMP_TAR=$(mktemp 2>/dev/null || echo "/tmp/i3_archive.tar.gz")
 curl -fsSL "$ARCHIVE_URL" -o "$TEMP_TAR"
 tar -xzf "$TEMP_TAR" --strip-components=1 -C "$I3_DIR"
 rm -f "$TEMP_TAR"
+
+# 退避した実行時状態ファイルを復元 (既存の設定を優先する)
+for f in "${PRESERVE_FILES[@]}"; do
+    if [ -e "$PRESERVE_DIR/$f" ] || [ -L "$PRESERVE_DIR/$f" ]; then
+        cp -a "$PRESERVE_DIR/$f" "$I3_DIR/$f"
+    fi
+done
+rm -rf "$PRESERVE_DIR"
 
 chmod +x "$I3_DIR"/*.sh 2>/dev/null || true
 
