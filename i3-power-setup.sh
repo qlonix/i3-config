@@ -72,43 +72,46 @@ EOF
     apply_settings
 }
 
+# メインメニュー (ループで回す。再帰で呼ぶと操作のたびに呼び出しが積み上がるため)
 show_menu() {
-    local lock_display="無効"
-    if [ "$LOCK_TIMEOUT" -gt 0 ] 2>/dev/null; then
-        lock_display="$((LOCK_TIMEOUT / 60)) 分 (${LOCK_TIMEOUT}秒)"
-    fi
+    while true; do
+        local lock_display="無効"
+        if [ "$LOCK_TIMEOUT" -gt 0 ] 2>/dev/null; then
+            lock_display="$((LOCK_TIMEOUT / 60)) 分 (${LOCK_TIMEOUT}秒)"
+        fi
 
-    local dpms_display="無効"
-    if [ "$DPMS_TIMEOUT" -gt 0 ] 2>/dev/null; then
-        dpms_display="$((DPMS_TIMEOUT / 60)) 分 (${DPMS_TIMEOUT}秒)"
-    fi
+        local dpms_display="無効"
+        if [ "$DPMS_TIMEOUT" -gt 0 ] 2>/dev/null; then
+            dpms_display="$((DPMS_TIMEOUT / 60)) 分 (${DPMS_TIMEOUT}秒)"
+        fi
 
-    echo "======================================"
-    echo " 🔋 電源・省電力・画面ロック設定"
-    echo "======================================"
-    echo "1) 🖥️ 画面消灯・スリープ時間・輝度調整の設定 (GUI)"
-    echo "   -> xfce4-power-manager を起動します"
-    echo "2) 🔒 アイドル画面ロック待機時間の設定"
-    echo "   -> 現在: $lock_display"
-    echo "3) 📺 画面消灯 (DPMS) 待機時間の設定"
-    echo "   -> 現在: $dpms_display"
-    echo "4) 🌙 「スリープ」ボタンのアクションを変更"
-    echo "   -> 現在: $SLEEP_MODE"
-    echo "5) ⏳ Suspend-then-Hibernate の移行待機時間を設定"
-    echo "   -> スリープから休止状態へ移行するまでの時間 (要sudo)"
-    echo "0) 終了"
-    echo "======================================"
-    read -p "番号を選択 (0-5): " choice
+        echo "======================================"
+        echo " 🔋 電源・省電力・画面ロック設定"
+        echo "======================================"
+        echo "1) 🖥️ 画面消灯・スリープ時間・輝度調整の設定 (GUI)"
+        echo "   -> xfce4-power-manager を起動します"
+        echo "2) 🔒 アイドル画面ロック待機時間の設定"
+        echo "   -> 現在: $lock_display"
+        echo "3) 📺 画面消灯 (DPMS) 待機時間の設定"
+        echo "   -> 現在: $dpms_display"
+        echo "4) 🌙 「スリープ」ボタンのアクションを変更"
+        echo "   -> 現在: $SLEEP_MODE"
+        echo "5) ⏳ Suspend-then-Hibernate の移行待機時間を設定"
+        echo "   -> スリープから休止状態へ移行するまでの時間 (要sudo)"
+        echo "0) 終了"
+        echo "======================================"
+        read -p "番号を選択 (0-5): " choice
 
-    case "$choice" in
-        1) setup_gui_power_manager ;;
-        2) setup_lock_timeout ;;
-        3) setup_dpms_timeout ;;
-        4) setup_sleep_mode ;;
-        5) setup_hibernate_delay ;;
-        0) exit 0 ;;
-        *) echo "無効な入力です。"; sleep 1; show_menu ;;
-    esac
+        case "$choice" in
+            1) setup_gui_power_manager ;;
+            2) setup_lock_timeout ;;
+            3) setup_dpms_timeout ;;
+            4) setup_sleep_mode ;;
+            5) setup_hibernate_delay ;;
+            0) return 0 ;;
+            *) echo "無効な入力です。"; sleep 1 ;;
+        esac
+    done
 }
 
 setup_gui_power_manager() {
@@ -121,7 +124,7 @@ setup_gui_power_manager() {
             sudo apt update && sudo apt install -y xfce4-power-manager
         else
             echo "キャンセルしました。"
-            sleep 1; show_menu; return
+            sleep 1; return
         fi
     fi
     
@@ -132,44 +135,47 @@ setup_gui_power_manager() {
 
     echo "設定画面を開きます..."
     xfce4-power-manager-settings
-    show_menu
 }
 
 setup_lock_timeout() {
-    echo ""
-    echo "======================================"
-    echo " 🔒 アイドル画面ロック待機時間の設定"
-    echo " 操作がない状態が続いた場合に自動で画面をロックします"
-    echo "======================================"
-    echo "1) 3分 (180秒)"
-    echo "2) 5分 (300秒) [推奨]"
-    echo "3) 10分 (600秒)"
-    echo "4) 15分 (900秒)"
-    echo "5) 30分 (1800秒)"
-    echo "6) 秒数を直接入力"
-    echo "7) 自動ロックを無効化 (0)"
-    echo "0) 戻る"
-    read -p "番号を選択 (0-7): " lchoice
+    while true; do
+        echo ""
+        echo "======================================"
+        echo " 🔒 アイドル画面ロック待機時間の設定"
+        echo " 操作がない状態が続いた場合に自動で画面をロックします"
+        echo "======================================"
+        echo "1) 3分 (180秒)"
+        echo "2) 5分 (300秒) [推奨]"
+        echo "3) 10分 (600秒)"
+        echo "4) 15分 (900秒)"
+        echo "5) 30分 (1800秒)"
+        echo "6) 秒数を直接入力"
+        echo "7) 自動ロックを無効化 (0)"
+        echo "0) 戻る"
+        read -p "番号を選択 (0-7): " lchoice
 
-    case "$lchoice" in
-        1) LOCK_TIMEOUT=180 ;;
-        2) LOCK_TIMEOUT=300 ;;
-        3) LOCK_TIMEOUT=600 ;;
-        4) LOCK_TIMEOUT=900 ;;
-        5) LOCK_TIMEOUT=1800 ;;
-        6)
-            read -p "待機秒数を入力してください (例: 300): " custom_sec
-            if [[ "$custom_sec" =~ ^[0-9]+$ ]]; then
-                LOCK_TIMEOUT=$custom_sec
-            else
-                echo "無効な秒数です。"
-                sleep 1; setup_lock_timeout; return
-            fi
-            ;;
-        7) LOCK_TIMEOUT=0 ;;
-        0) show_menu; return ;;
-        *) echo "無効な入力です。"; sleep 1; setup_lock_timeout; return ;;
-    esac
+        case "$lchoice" in
+            1) LOCK_TIMEOUT=180 ;;
+            2) LOCK_TIMEOUT=300 ;;
+            3) LOCK_TIMEOUT=600 ;;
+            4) LOCK_TIMEOUT=900 ;;
+            5) LOCK_TIMEOUT=1800 ;;
+            6)
+                read -p "待機秒数を入力してください (例: 300): " custom_sec
+                if [[ "$custom_sec" =~ ^[0-9]+$ ]]; then
+                    LOCK_TIMEOUT=$custom_sec
+                else
+                    echo "無効な秒数です。"
+                    sleep 1
+                    continue
+                fi
+                ;;
+            7) LOCK_TIMEOUT=0 ;;
+            0) return ;;
+            *) echo "無効な入力です。"; sleep 1; continue ;;
+        esac
+        break
+    done
 
     save_power_conf
     echo "画面ロック待機時間を $LOCK_TIMEOUT 秒に設定しました。"
@@ -177,43 +183,46 @@ setup_lock_timeout() {
         notify-send "🔒 画面ロック設定" "アイドル待機時間を ${LOCK_TIMEOUT}秒 に更新しました"
     fi
     sleep 1
-    show_menu
 }
 
 setup_dpms_timeout() {
-    echo ""
-    echo "======================================"
-    echo " 📺 画面消灯 (DPMS) 待機時間の設定"
-    echo " 操作がない状態が続いた場合にディスプレイの電源を切ります"
-    echo " (※画面ロック時間より長めに設定することを推奨します)"
-    echo "======================================"
-    echo "1) 5分 (300秒)"
-    echo "2) 10分 (600秒) [推奨]"
-    echo "3) 15分 (900秒)"
-    echo "4) 30分 (1800秒)"
-    echo "5) 秒数を直接入力"
-    echo "6) 画面消灯を無効化 (0)"
-    echo "0) 戻る"
-    read -p "番号を選択 (0-6): " dchoice
+    while true; do
+        echo ""
+        echo "======================================"
+        echo " 📺 画面消灯 (DPMS) 待機時間の設定"
+        echo " 操作がない状態が続いた場合にディスプレイの電源を切ります"
+        echo " (※画面ロック時間より長めに設定することを推奨します)"
+        echo "======================================"
+        echo "1) 5分 (300秒)"
+        echo "2) 10分 (600秒) [推奨]"
+        echo "3) 15分 (900秒)"
+        echo "4) 30分 (1800秒)"
+        echo "5) 秒数を直接入力"
+        echo "6) 画面消灯を無効化 (0)"
+        echo "0) 戻る"
+        read -p "番号を選択 (0-6): " dchoice
 
-    case "$dchoice" in
-        1) DPMS_TIMEOUT=300 ;;
-        2) DPMS_TIMEOUT=600 ;;
-        3) DPMS_TIMEOUT=900 ;;
-        4) DPMS_TIMEOUT=1800 ;;
-        5)
-            read -p "待機秒数を入力してください (例: 600): " custom_dpms
-            if [[ "$custom_dpms" =~ ^[0-9]+$ ]]; then
-                DPMS_TIMEOUT=$custom_dpms
-            else
-                echo "無効な秒数です。"
-                sleep 1; setup_dpms_timeout; return
-            fi
-            ;;
-        6) DPMS_TIMEOUT=0 ;;
-        0) show_menu; return ;;
-        *) echo "無効な入力です。"; sleep 1; setup_dpms_timeout; return ;;
-    esac
+        case "$dchoice" in
+            1) DPMS_TIMEOUT=300 ;;
+            2) DPMS_TIMEOUT=600 ;;
+            3) DPMS_TIMEOUT=900 ;;
+            4) DPMS_TIMEOUT=1800 ;;
+            5)
+                read -p "待機秒数を入力してください (例: 600): " custom_dpms
+                if [[ "$custom_dpms" =~ ^[0-9]+$ ]]; then
+                    DPMS_TIMEOUT=$custom_dpms
+                else
+                    echo "無効な秒数です。"
+                    sleep 1
+                    continue
+                fi
+                ;;
+            6) DPMS_TIMEOUT=0 ;;
+            0) return ;;
+            *) echo "無効な入力です。"; sleep 1; continue ;;
+        esac
+        break
+    done
 
     save_power_conf
     echo "画面消灯待機時間を $DPMS_TIMEOUT 秒に設定しました。"
@@ -221,33 +230,34 @@ setup_dpms_timeout() {
         notify-send "📺 画面消灯設定" "消灯待機時間を ${DPMS_TIMEOUT}秒 に更新しました"
     fi
     sleep 1
-    show_menu
 }
 
 setup_sleep_mode() {
-    echo ""
-    echo "======================================"
-    echo " 🌙 スリープの動作モードを選択してください"
-    echo "======================================"
-    echo "1) 通常のスリープ (suspend) - メモリに保存。復帰が最速だがバッテリーを消費。"
-    echo "2) ハイブリッドスリープ (hybrid-suspend) - メモリとディスク両方に保存。バッテリー切れでも安全。"
-    echo "3) Suspend-then-Hibernate - 一定時間はスリープ、その後自動で休止状態に移行してバッテリーを節約。"
-    echo "0) 戻る"
-    read -p "番号を選択 (0-3): " smode
+    while true; do
+        echo ""
+        echo "======================================"
+        echo " 🌙 スリープの動作モードを選択してください"
+        echo "======================================"
+        echo "1) 通常のスリープ (suspend) - メモリに保存。復帰が最速だがバッテリーを消費。"
+        echo "2) ハイブリッドスリープ (hybrid-suspend) - メモリとディスク両方に保存。バッテリー切れでも安全。"
+        echo "3) Suspend-then-Hibernate - 一定時間はスリープ、その後自動で休止状態に移行してバッテリーを節約。"
+        echo "0) 戻る"
+        read -p "番号を選択 (0-3): " smode
 
-    case "$smode" in
-        1) SLEEP_MODE="suspend" ;;
-        2) SLEEP_MODE="hybrid-suspend" ;;
-        3) SLEEP_MODE="suspend-then-hibernate" ;;
-        0) show_menu; return ;;
-        *) echo "無効な入力です。"; sleep 1; setup_sleep_mode; return ;;
-    esac
+        case "$smode" in
+            1) SLEEP_MODE="suspend" ;;
+            2) SLEEP_MODE="hybrid-suspend" ;;
+            3) SLEEP_MODE="suspend-then-hibernate" ;;
+            0) return ;;
+            *) echo "無効な入力です。"; sleep 1; continue ;;
+        esac
+        break
+    done
 
     save_power_conf
     echo "スリープモードを '$SLEEP_MODE' に設定しました。"
     echo "次回からメニューの「スリープ」を選択した際、このアクションが実行されます。"
     sleep 2
-    show_menu
 }
 
 setup_hibernate_delay() {
@@ -277,7 +287,6 @@ setup_hibernate_delay() {
         echo "待機時間を $delay に設定しました！"
     fi
     sleep 2
-    show_menu
 }
 
 # ターミナルで実行されることを想定
