@@ -39,6 +39,14 @@ PRESETS=(
     "code|Visual Studio Code (コードエディタ)|code|code|off"
 )
 
+# 設定ファイルへ安全に書き出すためのクォート
+# (保存先は source して読み込むため、二重引用符だと値に含まれる
+#  $ やバッククォートが読み込み時に展開・実行されてしまう)
+quote_conf_value() {
+    local v="$1"
+    printf "'%s'" "${v//\'/\'\\\'\'}"
+}
+
 # デフォルト設定ファイルの生成
 init_default_config() {
     mkdir -p "$CONF_DIR"
@@ -69,7 +77,7 @@ init_default_config() {
 # ==========================================
 
 AUTOSTART_ENABLED=(
-$(for e in "${enabled[@]}"; do echo "    \"$e\""; done)
+$(for e in "${enabled[@]}"; do echo "    $(quote_conf_value "$e")"; done)
 )
 
 CUSTOM_AUTOSTART=(
@@ -98,11 +106,11 @@ save_config() {
 # ==========================================
 
 AUTOSTART_ENABLED=(
-$(for e in "${AUTOSTART_ENABLED[@]}"; do echo "    \"$e\""; done)
+$(for e in "${AUTOSTART_ENABLED[@]}"; do echo "    $(quote_conf_value "$e")"; done)
 )
 
 CUSTOM_AUTOSTART=(
-$(for e in "${CUSTOM_AUTOSTART[@]}"; do echo "    \"$e\""; done)
+$(for e in "${CUSTOM_AUTOSTART[@]}"; do echo "    $(quote_conf_value "$e")"; done)
 )
 EOF
 }

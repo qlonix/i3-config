@@ -91,13 +91,21 @@ if [ ! -t 1 ] && [ -n "$DISPLAY" ]; then
     fi
 fi
 
+# 設定ファイルへ安全に書き出すためのクォート
+# (保存先は source して読み込むため、二重引用符だと値に含まれる
+#  $ やバッククォートが読み込み時に展開・実行されてしまう)
+quote_conf_value() {
+    local v="$1"
+    printf "'%s'" "${v//\'/\'\\\'\'}"
+}
+
 save_config() {
     mkdir -p "$CONF_DIR"
     cat <<EOF > "$WALL_CONF"
 # i3wm Wallpaper & Lockscreen Configuration
-WALLPAPER_PATH="$WALLPAPER_PATH"
-LOCK_STYLE="$LOCK_STYLE"
-BG_COLOR="$BG_COLOR"
+WALLPAPER_PATH=$(quote_conf_value "$WALLPAPER_PATH")
+LOCK_STYLE=$(quote_conf_value "$LOCK_STYLE")
+BG_COLOR=$(quote_conf_value "$BG_COLOR")
 EOF
 
     # デスクトップ壁紙の即時反映
