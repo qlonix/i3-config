@@ -91,11 +91,13 @@ EOF
     fi
 
     # モードに応じたウィンドウ隙間 (Gaps) の動的最適化
+    # inner は両モードとも 0 で固定: 境目をボーダーのみで構成し、
+    # 境目全域をマウスドラッグで掴めるようにするため (config の初期値と一致させる)
     if command -v i3-msg &>/dev/null && [ -n "$DISPLAY" ]; then
         if [ "$effective_mode" = "compact" ]; then
-            i3-msg -q "gaps inner all set 4; gaps outer all set 0" 2>/dev/null || true
+            i3-msg -q "gaps inner all set 0; gaps outer all set 0" 2>/dev/null || true
         else
-            i3-msg -q "gaps inner all set 8; gaps outer all set 2" 2>/dev/null || true
+            i3-msg -q "gaps inner all set 0; gaps outer all set 2" 2>/dev/null || true
         fi
 
         # 手動切り替え時かつ設定が変更された場合のみ安全に再起動してバーを更新

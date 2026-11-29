@@ -18,21 +18,24 @@ include ~/.config/i3/terminal.conf
 set $menu rofi -show drun -show-icons
 
 # --- ウィンドウの見た目 ---
-# タイリングウィンドウのデフォルトボーダー (タイトルバー非表示、スッキリとした2px)
-default_border pixel 2
+# タイリングウィンドウのデフォルトボーダー (タイトルバー非表示、3px)
+# 境目は隙間なしでボーダーのみとし、境目全域をマウスドラッグで掴めるようにする
+default_border pixel 3
 
 # フローティングウィンドウのデフォルトボーダー (境界を明確にする太めの4px)
 default_floating_border pixel 4
 
 # 新規ウィンドウへの初期ボーダー設定
-for_window [tiling] border pixel 2
+for_window [tiling] border pixel 3
 for_window [floating] border pixel 4
 
 # フローティングウィンドウの操作 ($mod + 左ドラッグで移動、$mod + 右ドラッグでリサイズ)
 floating_modifier $mod
 
-# ウィンドウ間の隙間 (Gaps) を設定 (大画面デフォルト。i3-display-setupで自動最適化)
-gaps inner 8
+# ウィンドウ間の隙間 (Gaps) を設定
+# inner は 0: 境目をボーダー (3px x 2 = 6px) のみで構成し、全域をドラッグ可能にする
+# (i3-display-setup の apply も同じ値を設定する)
+gaps inner 0
 gaps outer 2
 
 # --- 基本的なキーバインド ---
@@ -101,7 +104,7 @@ bindsym $mod+e layout toggle split
 
 # タイリングとフローティング(浮きウィンドウ)の切り替え
 # 切り替え時にタイリングは2px、フローティングは4pxにボーダー幅を自動最適化 (タイルのフチが太くなる現象を防止)
-bindsym $mod+Shift+space floating toggle; [tiling] border pixel 2; [floating] border pixel 4
+bindsym $mod+Shift+space floating toggle; [tiling] border pixel 3; [floating] border pixel 4
 
 # フォーカスの切り替え (タイリング ↔ フローティング)
 bindsym $mod+space focus mode_toggle
