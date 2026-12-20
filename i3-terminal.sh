@@ -2,7 +2,8 @@
 
 # ==========================================
 # ターミナル起動ラッパー ($mod+Return 用)
-# tmux が使える環境では、左右分割の2ペインで tmux を起動する
+# tmux が使える環境では tmux を起動する
+# (既存セッションがあればそちらに接続し、無ければ左右分割の2ペインで新規作成)
 # ターミナル自体は terminal.conf の $term (デフォルトアプリ設定) に従う
 # ==========================================
 
@@ -22,8 +23,13 @@ if ! command -v tmux >/dev/null 2>&1; then
     exec $TERM_CMD
 fi
 
-# 左右分割の2ペインで開始し、フォーカスは左ペインに置く
-TMUX_CMD=(tmux new-session \; split-window -h \; select-pane -L)
+if tmux has-session 2>/dev/null; then
+    # 既存セッションがあればそちらに接続する (直近に使ったセッション)
+    TMUX_CMD=(tmux attach-session)
+else
+    # 無ければ左右分割の2ペインで開始し、フォーカスは左ペインに置く
+    TMUX_CMD=(tmux new-session \; split-window -h \; select-pane -L)
+fi
 
 # コマンド実行フラグはターミナルごとに異なる
 case "$(basename "${TERM_CMD%% *}")" in
