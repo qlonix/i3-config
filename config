@@ -40,7 +40,8 @@ gaps outer 2
 
 # --- 基本的なキーバインド ---
 # ターミナルを起動
-bindsym $mod+Return exec --no-startup-id $term
+# ターミナル起動 (tmux があれば左右分割の2ペインで tmux を起動する)
+bindsym $mod+Return exec --no-startup-id ~/.config/i3/i3-terminal.sh
 
 # ウィンドウを閉じる
 bindsym $mod+Shift+q kill

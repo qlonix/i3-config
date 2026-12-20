@@ -37,7 +37,7 @@ render_cheatsheet() {
     echo -e "${GRAY}💡 基本プレフィックス: ${CYAN}${BOLD}Super (Windows キー)${RESET}\n"
 
     echo -e "${CYAN}${BOLD}🚀 基本操作 (Basics)${RESET}"
-    printf "  ${YELLOW}%-28s${RESET} : ${WHITE}%s${RESET}\n" "Super + Enter" "ターミナル起動"
+    printf "  ${YELLOW}%-28s${RESET} : ${WHITE}%s${RESET}\n" "Super + Enter" "ターミナル起動 (tmux 左右2ペイン)"
     printf "  ${YELLOW}%-28s${RESET} : ${WHITE}%s${RESET}\n" "Super + d" "アプリランチャー (Rofi)"
     printf "  ${YELLOW}%-28s${RESET} : ${WHITE}%s${RESET}\n" "PrintScreen" "画面全体のスクリーンショット"
     printf "  ${YELLOW}%-28s${RESET} : ${WHITE}%s${RESET}\n" "Shift + PrintScreen" "選択範囲のスクリーンショット"
