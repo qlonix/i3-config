@@ -58,6 +58,7 @@ bindsym $mod+Control+k exec --no-startup-id ~/.config/i3/i3-keyboard-setup.sh
 bindsym $mod+Control+t exec --no-startup-id ~/.config/i3/i3-theme-setup.sh
 bindsym $mod+Control+s exec --no-startup-id ~/.config/i3/i3-display-setup.sh
 bindsym $mod+Control+p exec --no-startup-id ~/.config/i3/i3-power-setup.sh
+bindsym $mod+Control+b exec --no-startup-id ~/.config/i3/i3-battery-setup.sh
 bindsym $mod+Control+w exec --no-startup-id i3-sensible-terminal -e ~/.config/i3/i3-wallpaper-setup.sh
 bindsym $mod+Control+o exec --no-startup-id i3-sensible-terminal -e ~/.config/i3/i3-autostart.sh
 bindsym $mod+Control+l exec --no-startup-id ~/.config/i3/i3-lock.sh
@@ -190,6 +191,7 @@ bar {
 exec_always --no-startup-id ~/.config/i3/i3-theme-setup.sh apply
 exec_always --no-startup-id ~/.config/i3/i3-keyboard-setup.sh apply
 exec_always --no-startup-id ~/.config/i3/i3-display-setup.sh apply
+exec_always --no-startup-id ~/.config/i3/i3-battery-setup.sh apply
 exec_always --no-startup-id ~/.config/i3/i3-touchpad-setup.sh
 exec_always --no-startup-id ~/.config/i3/i3-power-setup.sh apply
 exec_always --no-startup-id ~/.config/i3/i3-wallpaper-setup.sh apply

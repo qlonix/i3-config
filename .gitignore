@@ -7,6 +7,7 @@ autostart.conf
 keyboard.conf
 wallpaper.conf
 power.conf
+battery.conf
 display.conf
 current_theme
 lockscreen.png

@@ -50,6 +50,7 @@ fi
 PRESERVE_FILES=(
     "autostart.conf" "terminal.conf" "keyboard.conf" "wallpaper.conf"
     "power.conf" "display.conf" "current_theme" "lockscreen.png"
+    "battery.conf"
     ".lock_meta" ".brightness_boost" ".brightness_val" "i3status-active.conf"
 )
 PRESERVE_DIR=$(mktemp -d)
@@ -97,6 +98,7 @@ if [ -d "$LOCAL_BIN" ] || mkdir -p "$LOCAL_BIN" 2>/dev/null; then
     ln -sf "$I3_DIR/i3-touchpad-setup.sh" "$LOCAL_BIN/i3-touchpad-setup" 2>/dev/null || true
     ln -sf "$I3_DIR/i3-display-setup.sh" "$LOCAL_BIN/i3-display-setup" 2>/dev/null || true
     ln -sf "$I3_DIR/i3-power-setup.sh" "$LOCAL_BIN/i3-power-setup" 2>/dev/null || true
+    ln -sf "$I3_DIR/i3-battery-setup.sh" "$LOCAL_BIN/i3-battery-setup" 2>/dev/null || true
     ln -sf "$I3_DIR/i3-wallpaper-setup.sh" "$LOCAL_BIN/i3-wallpaper-setup" 2>/dev/null || true
     ln -sf "$I3_DIR/i3-autostart.sh" "$LOCAL_BIN/i3-autostart" 2>/dev/null || true
     ln -sf "$I3_DIR/i3-lock.sh" "$LOCAL_BIN/i3-lock" 2>/dev/null || true
