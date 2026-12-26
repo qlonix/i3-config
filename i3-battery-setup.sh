@@ -106,7 +106,15 @@ show_status() {
     if [ "$interface" = vaio ]; then
         if [ ! -x "$HELPER" ]; then
             echo "現在値: ヘルパー未導入"
-        elif current=$(sudo -n "$HELPER" status 2>/dev/null) && valid_limit vaio "$current"; then
+            return
+        elif ! current=$(sudo -n "$HELPER" status 2>/dev/null); then
+            if [ "$1" != status ]; then
+                echo "現在値: 不明 (パスワード未入力)"
+                return
+            fi
+            current=$(sudo "$HELPER" status) || current=
+        fi
+        if valid_limit vaio "$current"; then
             echo "現在値: $(format_limit vaio "$current")"
         else
             echo "現在値: 読み取り失敗"
@@ -122,16 +130,16 @@ write_limit() {
     local value="$1"
     local -a options=()
     valid_limit "$interface" "$value" || return 1
+    [ "$2" = apply ] && options=(-n)
     if [ "$interface" = vaio ]; then
         [ -x "$HELPER" ] || return 1
-        sudo -n "$HELPER" "$value"
+        sudo "${options[@]}" "$HELPER" "$value"
         return
     fi
     [ -f "$limit_file" ] || return 1
     if [ -w "$limit_file" ]; then
         printf '%s\n' "$value" > "$limit_file" || return 1
     else
-        [ "$2" = apply ] && options=(-n)
         printf '%s\n' "$value" | sudo "${options[@]}" tee "$limit_file" >/dev/null || return 1
     fi
     [ "$(cat "$limit_file")" = "$value" ]
@@ -187,7 +195,7 @@ show_diag() {
 case "$1" in
     apply) apply_settings &>/dev/null; exit 0 ;;
     diag) show_diag; exit 0 ;;
-    status) detect_interface; show_status; exit 0 ;;
+    status) detect_interface; show_status status; exit 0 ;;
     "") ;;
     *) echo "使い方: $0 [apply|diag|status]" >&2; exit 1 ;;
 esac
@@ -228,6 +236,36 @@ input_limit() {
     done
 }
 
+install_vaio_helper() {
+    local script source_file notice answer
+    if [ "$HELPER" != "$VAIO_DEST" ] || ! script=$(readlink -f -- "$0"); then
+        message "エラー" "ヘルパーのパスを安全に確認できません。"
+        return
+    fi
+    source_file="${script%/*}/i3-battery-vaio-helper.sh"
+    [ -f "$source_file" ] || { message "エラー" "$source_file がありません。"; return; }
+    notice="$source_file を root 所有で $HELPER に設置します。
+充電上限の設定時には sudo パスワードの入力が必要です。
+設定値は EC に残るため、ログイン時の自動適用は行いません。"
+    if [ ! -e /proc/acpi/call ]; then
+        notice+=$'\n\nacpi-call-dkms のインストールと sudo modprobe acpi_call が必要です。'
+    fi
+    if $use_dialog; then
+        dialog --defaultno --title "VAIO用ヘルパーの設置" --yesno "$notice
+
+設置しますか？" 0 0 || return
+    else
+        message "VAIO用ヘルパーの設置" "$notice"
+        read -r -p "設置しますか？ [y/N] " answer || return
+        [[ "$answer" =~ ^[yY]$ ]] || return
+    fi
+    if sudo install -D -o root -g root -m 755 "$source_file" "$HELPER"; then
+        message "完了" "VAIO用ヘルパーを設置しました。"
+    else
+        message "エラー" "VAIO用ヘルパーの設置に失敗しました。"
+    fi
+}
+
 # ==========================================
 # 起動時自動適用の sudoers 設定
 # ==========================================
@@ -237,76 +275,45 @@ install_sudoers() (
     tmp=$(sudo mktemp -d /etc/sudoers.d/.i3-battery.XXXXXXXX) || exit 1
     [[ "$tmp" == /etc/sudoers.d/.i3-battery.???????? ]] || exit 1
     trap 'sudo rm -f "$tmp/rule" "$tmp/ready"; sudo rmdir "$tmp"' EXIT
-    if [ "$interface" != vaio ] || sudo test ! -e "$SUDOERS_FILE"; then
-        printf '%s\n' "$1" | sudo tee "$tmp/rule" >/dev/null || exit 1
-    else
-        # 同じユーザーの VAIO 行だけを差し替え、既存の tee 等の設定は残す
-        set -o pipefail
-        sudo awk -v prefix="$2 ALL=(root) NOPASSWD: $HELPER " -v rule="$1" '
-            index($0, prefix) != 1 { print }
-            END { print rule }
-        ' "$SUDOERS_FILE" | sudo tee "$tmp/rule" >/dev/null || exit 1
-    fi
+    printf '%s\n' "$1" | sudo tee "$tmp/rule" >/dev/null || exit 1
     sudo visudo -cf "$tmp/rule" || exit 1
     sudo install -m 440 "$tmp/rule" "$tmp/ready" || exit 1
     sudo mv -fT "$tmp/ready" "$SUDOERS_FILE"
 )
 
 setup_sudoers() {
-    local user tee_path rule answer script source_file notice
+    local user tee_path rule answer
     user=$(id -un)
     if [[ ! "$user" =~ ^[a-zA-Z_][a-zA-Z0-9_-]*$ ]]; then
         message "エラー" "ユーザー名を安全に確認できません。"
         return
     fi
-    if [ "$interface" = vaio ]; then
-        if [ "$HELPER" != "$VAIO_DEST" ] || ! script=$(readlink -f -- "$0"); then
-            message "エラー" "ヘルパーのパスを安全に確認できません。"
-            return
-        fi
-        source_file="${script%/*}/i3-battery-vaio-helper.sh"
-        [ -f "$source_file" ] || { message "エラー" "$source_file がありません。"; return; }
-        rule="$user ALL=(root) NOPASSWD: $HELPER 50, $HELPER 80, $HELPER 0, $HELPER status"
-        notice="$source_file を root 所有で $HELPER に設置します。
-$SUDOERS_FILE の既存の他の設定を残し、次の操作をパスワードなしで許可します。
-
-$rule"
-        if [ ! -e /proc/acpi/call ]; then
-            notice+=$'\n\nacpi-call-dkms のインストールと sudo modprobe acpi_call が必要です。'
-        fi
-        message "VAIO用ヘルパーと自動適用" "$notice" || return
-    else
-        tee_path=$(type -P tee)
-        # 差し替え可能なテスト用パスや sudoers の特殊文字を許可しない
-        if [ "$SYS_ROOT" != /sys ] ||
-            [[ "$tee_path" != /usr/bin/tee && "$tee_path" != /bin/tee ]] ||
-            [[ -n "$standard_file" && ! "$standard_file" =~ ^/sys/class/power_supply/BAT[a-zA-Z0-9_-]*/charge_control_end_threshold$ ]]; then
-            message "エラー" "ユーザー名またはパスを安全に確認できないため、sudoers を変更しません。"
-            return
-        fi
-        rule="$user ALL=(root) NOPASSWD: $tee_path $limit_file"
-        # 両方式が存在する場合は、後で切り替えても自動適用が効くよう両方許可する
-        if [ "$interface" = standard ] && [ -f "$SONY_FILE" ]; then
-            rule+=", $tee_path $SONY_FILE"
-        elif [ "$interface" = sony ] && [ -n "$standard_file" ]; then
-            rule+=", $tee_path $standard_file"
-        fi
-        message "起動時自動適用" "次の設定で $SUDOERS_FILE を作成または上書きします。
+    tee_path=$(type -P tee)
+    # 差し替え可能なテスト用パスや sudoers の特殊文字を許可しない
+    if [ "$SYS_ROOT" != /sys ] ||
+        [[ "$tee_path" != /usr/bin/tee && "$tee_path" != /bin/tee ]] ||
+        [[ -n "$standard_file" && ! "$standard_file" =~ ^/sys/class/power_supply/BAT[a-zA-Z0-9_-]*/charge_control_end_threshold$ ]]; then
+        message "エラー" "ユーザー名またはパスを安全に確認できないため、sudoers を変更しません。"
+        return
+    fi
+    rule="$user ALL=(root) NOPASSWD: $tee_path $limit_file"
+    # 両方式が存在する場合は、後で切り替えても自動適用が効くよう両方許可する
+    if [ "$interface" = standard ] && [ -f "$SONY_FILE" ]; then
+        rule+=", $tee_path $SONY_FILE"
+    elif [ "$interface" = sony ] && [ -n "$standard_file" ]; then
+        rule+=", $tee_path $standard_file"
+    fi
+    message "起動時自動適用" "次の設定で $SUDOERS_FILE を作成または上書きします。
 対象ファイルへの tee による書き込みをパスワードなしで許可します。
 
 $rule" || return
-    fi
     if $use_dialog; then
         dialog --defaultno --title "確認" --yesno "sudoers を変更しますか？" 7 48 || return
     else
         read -r -p "sudoers を変更しますか？ [y/N] " answer || return
         [[ "$answer" =~ ^[yY]$ ]] || return
     fi
-    if [ "$interface" = vaio ] && ! sudo install -D -o root -g root -m 755 "$source_file" "$HELPER"; then
-        message "エラー" "VAIO用ヘルパーの設置に失敗しました。"
-        return
-    fi
-    if install_sudoers "$rule" "$user"; then
+    if install_sudoers "$rule"; then
         message "完了" "起動時自動適用の sudoers を設定しました。"
     else
         message "エラー" "sudoers の検証または配置に失敗しました。"
@@ -333,7 +340,7 @@ select_action() {
             if [ -x "$HELPER" ]; then
                 items=(50 "50%" 80 "80%" 0 "無制限")
             fi
-            items+=(sudoers "VAIO用ヘルパーと自動適用を設定" diag "診断情報を表示")
+            items+=(helper "VAIO用ヘルパーの設置" diag "診断情報を表示")
             ;;
         sony) items=(50 "50%" 80 "80%" 0 "無制限") ;;
         "") items=(diag "診断情報を表示" load "sony-laptop モジュールの読み込みを試す") ;;
@@ -371,8 +378,11 @@ show_menu() {
                     message "再検出結果" "$(show_status)"
                 fi
                 continue ;;
+            helper)
+                [ "$interface" = vaio ] && install_vaio_helper
+                continue ;;
             sudoers)
-                [ -n "$interface" ] && setup_sudoers
+                [[ "$interface" = standard || "$interface" = sony ]] && setup_sudoers
                 continue ;;
             input)
                 [ "$interface" = standard ] && input_limit || continue ;;
