@@ -222,6 +222,7 @@ i3の起動時（ログイン時）に自動起動するシステムデーモン
 | `i3-display-setup.sh` | 画面解像度最適化 & Compactモード設定ツール |
 | `i3-power-setup.sh` | 電源管理・スリープ待機時間・自動画面ロック設定ツール |
 | `i3-battery-setup.sh` | バッテリー充電上限設定ツール (VAIO等の充電リミット対応) |
+| `i3-battery-vaio-helper.sh` | VAIO (VAI0001) 用充電上限ヘルパー (root所有で設置して使用) |
 | `i3-wallpaper-setup.sh` | デスクトップ壁紙＆ロック画面設定ツール (ncurses) |
 | `i3-autostart.sh` | 起動時自動起動アプリケーション設定ツール (ncurses) |
 | `autostart.conf` | 自動起動するアプリケーション・デーモンの設定ファイル (リポジトリには含まず、初回起動時に自動生成。更新時も上書きされません) |
