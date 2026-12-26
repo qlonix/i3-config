@@ -105,9 +105,11 @@ show_status() {
     echo "インターフェース: $interface (${limit_file##*/})"
     if [ "$interface" = vaio ]; then
         if [ ! -x "$HELPER" ]; then
-            echo "現在値: ヘルパー未導入"
+            echo "ヘルパー: 未設置"
             return
-        elif ! current=$(sudo -n "$HELPER" status 2>/dev/null); then
+        fi
+        echo "ヘルパー: 設置済み"
+        if ! current=$(sudo -n "$HELPER" status 2>/dev/null); then
             if [ "$1" != status ]; then
                 echo "現在値: 不明 (パスワード未入力)"
                 return
@@ -339,8 +341,11 @@ select_action() {
         vaio)
             if [ -x "$HELPER" ]; then
                 items=(50 "50%" 80 "80%" 0 "無制限")
+                items+=(helper "VAIO用ヘルパーの再設置 (設置済み)")
+            else
+                items+=(helper "VAIO用ヘルパーの設置")
             fi
-            items+=(helper "VAIO用ヘルパーの設置" diag "診断情報を表示")
+            items+=(diag "診断情報を表示")
             ;;
         sony) items=(50 "50%" 80 "80%" 0 "無制限") ;;
         "") items=(diag "診断情報を表示" load "sony-laptop モジュールの読み込みを試す") ;;
